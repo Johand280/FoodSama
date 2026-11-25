@@ -32,6 +32,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'completed_at',
     'delivered_at',
     'paid_at',
+    'sold_at',
     'cancellation_reason',
     'public_token',
     'idempotency_key',
@@ -62,6 +63,7 @@ class Order extends Model
             'completed_at' => 'datetime',
             'delivered_at' => 'datetime',
             'paid_at' => 'datetime',
+            'sold_at' => 'datetime',
         ];
     }
 
@@ -106,11 +108,12 @@ class Order extends Model
     }
 
     /**
-     * Determine whether the order has been delivered and paid.
+     * Determine whether the order has been delivered and paid (sale recognized).
      */
     public function isCompleted(): bool
     {
-        return $this->status === OrderStatus::Completed
+        return $this->sold_at !== null
+            || $this->status === OrderStatus::Completed
             || ($this->status === OrderStatus::Delivered && $this->paid_at !== null);
     }
 }

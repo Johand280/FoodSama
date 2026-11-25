@@ -149,6 +149,7 @@ class DatabaseSeeder extends Seeder
             $subtotal += $price * $quantity;
             $costTotal += $cost * $quantity;
             $snapshotLines[] = [
+                'business_id' => $business->id,
                 'menu_item_id' => isset($line['item']) ? $line['item']->id : null,
                 'name' => $name,
                 'quantity' => $quantity,
@@ -172,6 +173,7 @@ class DatabaseSeeder extends Seeder
             'profit' => round($subtotal - $costTotal, 2),
             'delivered_at' => $status === OrderStatus::Delivered ? $orderedAt : null,
             'paid_at' => $withReceipt ? $orderedAt : null,
+            'sold_at' => $status === OrderStatus::Delivered && $withReceipt ? $orderedAt : null,
             'completed_at' => $status === OrderStatus::Delivered && $withReceipt ? $orderedAt : null,
             'created_at' => $orderedAt,
             'updated_at' => $orderedAt,
