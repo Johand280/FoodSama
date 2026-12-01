@@ -22,8 +22,16 @@ class PaymentsAndContactTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_logout_button_is_visible_and_signs_user_out(): void
+    public function test_logout_button_is_visible_only_in_authenticated_panel_and_redirects_to_home(): void
     {
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertDontSee('Cerrar sesión');
+
+        $this->get(route('contact.create'))
+            ->assertOk()
+            ->assertDontSee('Cerrar sesión');
+
         $business = Business::factory()->create();
         $owner = User::factory()->for($business)->create(['role' => 'owner']);
 
@@ -34,10 +42,10 @@ class PaymentsAndContactTest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('Cerrar sesión');
+            ->assertDontSee('Cerrar sesión');
 
         $this->post(route('logout'))
-            ->assertRedirect(route('login'));
+            ->assertRedirect(route('home'));
 
         $this->assertGuest();
     }
