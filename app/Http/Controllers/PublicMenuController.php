@@ -68,7 +68,7 @@ class PublicMenuController extends Controller
     {
         $order = $business->orders()
             ->where('public_token', $token)
-            ->with('items')
+            ->with(['items', 'payments'])
             ->firstOrFail();
 
         $phone = preg_replace('/\D+/', '', $business->phone) ?? '';
@@ -85,6 +85,7 @@ class PublicMenuController extends Controller
         return view('public.orders.show', [
             'business' => $business,
             'order' => $order,
+            'latestPayment' => $order->payments->first(),
             'whatsappUrl' => 'https://wa.me/'.$phone.'?text='.rawurlencode($message),
         ]);
     }

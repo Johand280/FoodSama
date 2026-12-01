@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Models\Order;
 use App\Models\OrderEvent;
+use App\Models\Payment;
 use App\Models\User;
 use App\OrderStatus;
 use Illuminate\Support\Facades\DB;
@@ -13,12 +14,35 @@ class ConfirmOrderPayment
 {
     public function __construct(private IssueReceipt $issueReceipt) {}
 
+    /**
+     * Confirm an order's payment manually by a staff member or owner.
+     */
     public function handle(User $user, Order $order): Order
     {
-        return DB::transaction(function () use ($user, $order): Order {
+        return $this->confirm($order, $user, null);
+    }
+
+    /**
+     * Confirm an order's payment automatically from a verified gateway payment.
+     */
+    public function confirmFromPayment(Order $order, Payment $payment, ?User $actor = null): Order
+    {
+        $note = sprintf(
+            'Pago verificado por %s (%s) · Ref: %s',
+            $payment->gateway->label(),
+            $payment->method->label(),
+            $payment->reference,
+        );
+
+        return $this->confirm($order, $actor, $note);
+    }
+
+    private function confirm(Order $order, ?User $user, ?string $note): Order
+    {
+        return DB::transaction(function () use ($user, $order, $note): Order {
             $order = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
 
-            if ($order->business_id !== $user->business_id) {
+            if ($user !== null && $order->business_id !== $user->business_id) {
                 abort(404);
             }
 
@@ -29,11 +53,13 @@ class ConfirmOrderPayment
             }
 
             if ($order->paid_at === null) {
-                $order->paid_at = now();
-                $order->paid_by_user_id = $user->id;
+                $now = now();
+                $order->paid_at = $now;
+                $order->paid_by_user_id = $user?->id;
 
                 if ($order->status === OrderStatus::Delivered) {
-                    $order->completed_at = now();
+                    $order->completed_at = $now;
+                    $order->sold_at = $now;
                 }
 
                 $order->save();
@@ -41,11 +67,12 @@ class ConfirmOrderPayment
                 OrderEvent::create([
                     'business_id' => $order->business_id,
                     'order_id' => $order->id,
-                    'user_id' => $user->id,
+                    'user_id' => $user?->id,
                     'event_type' => 'payment',
                     'from_value' => 'unpaid',
                     'to_value' => 'paid',
-                    'occurred_at' => now(),
+                    'note' => $note,
+                    'occurred_at' => $now,
                 ]);
             }
 
@@ -53,7 +80,7 @@ class ConfirmOrderPayment
                 $this->issueReceipt->handle($user, $order);
             }
 
-            return $order->load(['items', 'receipt']);
+            return $order->load(['items', 'receipt', 'payments']);
         });
     }
 }

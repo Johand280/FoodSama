@@ -51,7 +51,9 @@ class UpdateOrderStatus
             $order->cancellation_reason = $newStatus === OrderStatus::Cancelled ? $reason : null;
 
             if ($newStatus === OrderStatus::Delivered && $order->paid_at !== null) {
-                $order->completed_at = now();
+                $now = now();
+                $order->completed_at = $now;
+                $order->sold_at = $now;
             }
 
             $order->save();

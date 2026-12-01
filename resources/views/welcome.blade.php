@@ -10,12 +10,21 @@
                 <a href="#funciones" class="hover:text-neutral-950">Funciones</a>
                 <a href="#como-funciona" class="hover:text-neutral-950">Cómo funciona</a>
                 <a href="#precios" class="hover:text-neutral-950">Precios</a>
+                <a href="{{ route('contact.create') }}" class="hover:text-neutral-950">Contáctenos</a>
             </nav>
 
             <div class="flex items-center gap-3">
                 @auth
                     <a href="{{ route('dashboard') }}" class="rounded-xl bg-neutral-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-neutral-800">Ir al panel</a>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-700 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700">
+                            <x-icon name="logout" class="size-4" />
+                            Cerrar sesión
+                        </button>
+                    </form>
                 @else
+                    <a href="{{ route('contact.create') }}" class="text-sm font-semibold text-neutral-700 hover:text-neutral-950 md:hidden">Contáctenos</a>
                     <a href="{{ route('login') }}" class="hidden text-sm font-semibold text-neutral-700 hover:text-neutral-950 sm:block">Iniciar sesión</a>
                     <a href="{{ route('register') }}" class="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-600/25 hover:bg-brand-700">Crear cuenta</a>
                 @endauth
@@ -208,9 +217,12 @@
         </main>
 
         <footer class="border-t border-neutral-200 bg-white py-8">
-            <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-6 text-sm text-neutral-500 sm:flex-row">
+            <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 text-sm text-neutral-500 sm:flex-row">
                 <p>© {{ now()->year }} Food-Sama. Hecho para negocios de comida.</p>
-                <p>Software as a Service · Cada negocio, su propio espacio.</p>
+                <div class="flex flex-wrap items-center gap-5">
+                    <a href="{{ route('contact.create', ['tema' => 'technical_support']) }}" class="font-medium text-neutral-600 hover:text-brand-700">Soporte técnico</a>
+                    <a href="{{ route('contact.create', ['tema' => 'restaurants']) }}" class="font-medium text-neutral-600 hover:text-brand-700">Contacto para restaurantes</a>
+                </div>
             </div>
         </footer>
     </div>

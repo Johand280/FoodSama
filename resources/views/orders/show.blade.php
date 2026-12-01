@@ -1,4 +1,5 @@
 @use('Illuminate\Support\Number')
+@use('App\PaymentStatus')
 
 <x-app-layout title="Pedido {{ $order->order_number }}">
     @php
@@ -48,11 +49,15 @@
                             <span>
                                 @if ($event->event_type === 'payment')
                                     Pago confirmado
+                                @elseif ($event->event_type === 'payment_initiated')
+                                    Pago en línea iniciado
+                                @elseif ($event->event_type === 'payment_failed')
+                                    Intento de pago no aprobado
                                 @else
                                     Estado: {{ $event->from_value ? \App\OrderStatus::tryFrom($event->from_value)?->label() : 'Creado' }}
                                     → {{ \App\OrderStatus::tryFrom($event->to_value)?->label() ?? $event->to_value }}
                                 @endif
-                                <span class="text-neutral-500">· {{ $event->user?->name ?? 'Cliente web' }} · {{ $event->occurred_at->format('d/m/Y H:i') }}</span>
+                                <span class="text-neutral-500">· {{ $event->user?->name ?? 'Sistema / Cliente web' }} · {{ $event->occurred_at->format('d/m/Y H:i') }}</span>
                                 @if ($event->note)
                                     <span class="mt-1 block text-neutral-600">{{ $event->note }}</span>
                                 @endif
@@ -96,6 +101,30 @@
                         @method('PATCH')
                         <button class="w-full rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-100">Confirmar pago manualmente</button>
                     </form>
+                @endif
+
+                @if ($order->payments->isNotEmpty())
+                    <div class="mt-4 space-y-2 border-t border-neutral-100 pt-4">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-neutral-400">Pagos PSE / Pasarela</p>
+                        @foreach ($order->payments as $payment)
+                            <div class="rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-xs">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-semibold text-neutral-900">{{ $payment->pse_bank_name ?? $payment->method->label() }}</span>
+                                    <span class="inline-flex rounded-full px-2 py-0.5 font-semibold ring-1 ring-inset {{ $payment->status->badgeClass() }}">{{ $payment->status->label() }}</span>
+                                </div>
+                                <p class="mt-1 font-mono text-neutral-500">{{ $payment->reference }}</p>
+                                @if ($payment->verified_at)
+                                    <p class="mt-1 text-neutral-500">Verificado {{ $payment->verified_at->format('d/m/Y H:i') }}</p>
+                                @endif
+                                @if ($payment->status === PaymentStatus::Pending)
+                                    <form method="POST" action="{{ route('payments.verify', $payment) }}" class="mt-2">
+                                        @csrf
+                                        <button type="submit" class="font-semibold text-brand-700 hover:underline">Verificar con pasarela</button>
+                                    </form>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
                 @endif
 
                 @if ($nextStatuses !== [])

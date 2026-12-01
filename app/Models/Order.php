@@ -84,6 +84,22 @@ class Order extends Model
     }
 
     /**
+     * Get the gateway payments attempted for the order.
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->latest('id');
+    }
+
+    /**
+     * Get the latest payment attempt for the order.
+     */
+    public function latestPayment(): HasOne
+    {
+        return $this->hasOne(Payment::class)->latestOfMany();
+    }
+
+    /**
      * Get the recorded state and payment changes.
      */
     public function events(): HasMany

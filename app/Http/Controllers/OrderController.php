@@ -98,7 +98,7 @@ class OrderController extends Controller
      */
     public function show(Order $order): View
     {
-        $order->load(['items', 'receipt', 'events.user']);
+        $order->load(['items', 'receipt', 'events.user', 'payments.webhookEvents']);
 
         return view('orders.show', [
             'order' => $order,

@@ -14,9 +14,9 @@ class IssueReceipt
     /**
      * Issue a sequential sales receipt for a completed order.
      */
-    public function handle(User $user, Order $order): Receipt
+    public function handle(?User $user, Order $order): Receipt
     {
-        if ($order->business_id !== $user->business_id) {
+        if ($user !== null && $order->business_id !== $user->business_id) {
             throw ValidationException::withMessages([
                 'order' => 'El pedido no pertenece a tu negocio.',
             ]);
@@ -28,12 +28,12 @@ class IssueReceipt
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($order->business_id !== $user->business_id) {
+            if ($user !== null && $order->business_id !== $user->business_id) {
                 abort(404);
             }
 
             $existingReceipt = Receipt::query()
-                ->where('business_id', $user->business_id)
+                ->where('business_id', $order->business_id)
                 ->where('order_id', $order->id)
                 ->first();
 
@@ -48,7 +48,7 @@ class IssueReceipt
             }
 
             $business = Business::query()
-                ->whereKey($user->business_id)
+                ->whereKey($order->business_id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
